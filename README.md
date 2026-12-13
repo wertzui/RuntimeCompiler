@@ -1,25 +1,28 @@
+<img src="logo/RuntimeCompiler-256.png" alt="RuntimeCompiler logo" width="96" />
+
 # RuntimeCompiler
 [![NuGet](https://img.shields.io/nuget/v/RuntimeCompiler.svg)](https://www.nuget.org/packages/RuntimeCompiler/)
 [![NuGetDownloads](https://img.shields.io/nuget/dt/RuntimeCompiler.svg)](https://www.nuget.org/packages/RuntimeCompiler/)
 
+Project page: <https://wertzui.github.io/RuntimeCompiler/>
 
 `RuntimeCompiler` offers easy to use Methods which will compile C# code to an `Action` or `Func` at runtime.
-It uses the Roslyn Compiler platform to acchieve the outcome, so the result is just the same as if you had written code and compiled it down to a normal `Assembly`.
+It uses the Roslyn Compiler platform to achieve the outcome, so the result is just the same as if you had written code and compiled it down to a normal `Assembly`.
 
 ## Usage
 ### Basic
 ```
-var action = RuntimeCompiler.CompileAction("Console.WriteLine(\"Hello from my dynamic action!\")");
+var action = Compiler.CompileAction("Console.WriteLine(\"Hello from my dynamic action!\");");
 action(); // Output: Hello from my dynamic action!
 
-var func = RuntimeCompiler.CompileFunction<int>("1");
-var result = func(1); // result is 1
+var func = Compiler.CompileFunction<int>("1");
+var result = func(); // result is 1
 
-var greeterFunc = Runtimpiler.CompileFunction<string, string>("\"Hello \" + it");
-var greeting = func("World") // greeting is "Hello World"
+var greeterFunc = Compiler.CompileFunction<string, string>("\"Hello \" + it");
+var greeting = greeterFunc("World"); // greeting is "Hello World"
 
-var sumFunc = RuntimeCompiler.CompileFunction<int, int, int>("x + y", new { "x", "y"});
-var sum = func(1, 2); // sum is 3
+var sumFunc = Compiler.CompileFunction<int, int, int>("x + y", new[] { "x", "y" });
+var sum = sumFunc(1, 2); // sum is 3
 ```
 
 ### With method body
@@ -30,7 +33,7 @@ for (int i = 0; i < times; i++)
     Console.WriteLine(""Hello "" + name);
 }
 ";
-var multiGreeter = RuntimeCompiler.CompileAction<string, int>(methodBody, new [] { "name", "times" });
+var multiGreeter = Compiler.CompileAction<string, int>(methodBody, new [] { "name", "times" });
 multiGreeter("World", 10); // outputs "Hello World" ten times
 ```
 

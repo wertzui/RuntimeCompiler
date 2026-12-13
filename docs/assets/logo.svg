@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RuntimeCompiler">
+  <title>RuntimeCompiler</title>
+  <rect width="64" height="64" rx="10" fill="#512bd4"/>
+  <g fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 12C17 12 17.5 16 17.5 21V25C17.5 28.5 14.5 32 11 32C14.5 32 17.5 35.5 17.5 39V43C17.5 48 17 52 23 52"/><path d="M41 12C47 12 46.5 16 46.5 21V25C46.5 28.5 49.5 32 53 32C49.5 32 46.5 35.5 46.5 39V43C46.5 48 47 52 41 52"/></g>
+  <path d="M27 23L39 32L27 41Z" fill="#ffffff" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+</svg>

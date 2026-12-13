@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RuntimeCompiler – compile C# code at runtime with Roslyn</title>
+  <meta name="description" content="RuntimeCompiler is a .NET library that compiles C# code at runtime with Roslyn and returns an Action, Func, custom delegate, MethodInfo or Assembly.">
+  <meta name="theme-color" content="#0b0a0e">
+  <link rel="canonical" href="https://wertzui.github.io/RuntimeCompiler/">
+  <meta property="og:title" content="RuntimeCompiler – compile C# code at runtime">
+  <meta property="og:description" content="A .NET library that compiles C# code with Roslyn and returns an Action, Func, custom delegate, MethodInfo or Assembly.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://wertzui.github.io/RuntimeCompiler/">
+  <meta property="og:image" content="https://wertzui.github.io/RuntimeCompiler/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/logo.svg" alt="RuntimeCompiler logo"><span>Runtime<b>Compiler</b></span></a>
+    <div class="nav-links">
+      <a href="#examples">Usage</a>
+      <a href="#inside">Implementation</a>
+      <a href="#errors">Compile errors</a>
+      <a href="#reference">Reference</a>
+      <a href="#start">Quick start</a>
+      <a class="btn small" href="https://github.com/wertzui/RuntimeCompiler">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow"><i></i> Roslyn · in memory · net11.0</div>
+      <h1><span>Compiles C# at runtime.</span><span class="grad-text">Returns typed delegates.</span></h1>
+      <p class="lead">
+        RuntimeCompiler is a .NET library that compiles C# code with Roslyn in memory. The compile methods take the code as a string and
+        return an <code>Action</code>, a <code>Func</code>, a custom delegate, a <code>MethodInfo</code> or an <code>Assembly</code>.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="#start">Quick start</a>
+        <a class="btn" href="https://github.com/wertzui/RuntimeCompiler/blob/main/README.md">Documentation</a>
+        <a class="btn" href="https://github.com/wertzui/RuntimeCompiler">Source</a>
+      </div>
+      <div class="install">
+        <span class="prompt">$</span>
+        <code id="install-cmd">dotnet add package RuntimeCompiler</code>
+        <button class="copy" data-copy="#install-cmd">COPY</button>
+      </div>
+      <div class="badges">
+        <a href="https://www.nuget.org/packages/RuntimeCompiler/"><img alt="NuGet version" src="https://img.shields.io/nuget/v/RuntimeCompiler.svg?color=e8890c"></a>
+        <a href="https://www.nuget.org/packages/RuntimeCompiler/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/RuntimeCompiler.svg?color=2dd4bf"></a>
+        <a href="https://github.com/wertzui/RuntimeCompiler/blob/main/LICENSE"><img alt="License: Unlicense" src="https://img.shields.io/badge/license-Unlicense-ff6b6b"></a>
+      </div>
+    </div>
+
+    <div class="repl" aria-label="Example: compiling a function from a string and a compile error">
+      <img class="hero-mark" src="assets/logo-transparent.svg" alt="" aria-hidden="true">
+      <div class="window">
+        <div class="window-bar"><i></i><i></i><i></i><span>dotnet run &nbsp;·&nbsp; output</span></div>
+        <div class="code" data-lang="repl">
+<script type="text/plain">
+> var f = Compiler.CompileFunction<int, int, int>(
+>     "x * y + 1", new[] { "x", "y" });
+> Console.WriteLine(f(6, 7));
+43
+> Compiler.CompileFunction<string>("42");
+! Unhandled exception. System.Exception: One or more errors happened during compilation:
+! CS0029: Cannot implicitly convert type 'int' to 'string'
+</script>
+        </div>
+        <div class="flow-strip" aria-hidden="true">
+          <span class="pill str">"x * y + 1"</span>
+          <span class="track"><i></i></span>
+          <span class="pill ros">Roslyn</span>
+          <span class="track"><i></i></span>
+          <span class="pill del">Func&lt;int,int,int&gt;</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ======================= EXAMPLES ======================= -->
+<section id="examples">
+  <div class="wrap">
+    <div class="kicker reveal">Usage</div>
+    <h2 class="reveal">Compile methods <span class="grad-text">and their return types</span></h2>
+    <p class="section-lead reveal">
+      Each compile method takes the method body as a string and returns a typed result. Parameter and return types are generic arguments.
+      The output panels show what the snippets printed when run.
+    </p>
+
+    <div class="tabs reveal" data-tabs role="tablist">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="t-func">Func</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t-action">Action</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t-types">Your own types</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t-delegate">Any delegate</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t-method">Method &amp; assembly</button>
+    </div>
+
+    <div class="panel active reveal" id="t-func">
+      <div class="pair">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Program.cs</span></div>
+          <div class="code" data-lang="cs">
+<script type="text/plain">
+using RuntimeCompiler;
+
+var add = Compiler.CompileFunction<int, int, int>("x + y", new[] { "x", "y" });
+Console.WriteLine(add(1, 2));
+
+// a single parameter is named "it" by default
+var greet = Compiler.CompileFunction<string, string>("\"Hello \" + it");
+Console.WriteLine(greet("World"));
+
+// the namespace of a generic return type is added as a using
+var letters = Compiler.CompileFunction<List<string>>(
+    """new List<string> { "a", "b" }""");
+Console.WriteLine(string.Join(",", letters()));
+</script>
+          </div>
+        </div>
+        <div class="window out">
+          <div class="window-bar"><i></i><i></i><i></i><span>output</span></div>
+          <div class="code" data-lang="out">
+<script type="text/plain">
+3
+Hello World
+a,b
+</script>
+          </div>
+        </div>
+      </div>
+      <p class="pair-note">A body that does not end with <code>;</code> is compiled as a single expression: <code>return</code> and <code>;</code> are added. A body that ends with <code>;</code> is used as written.</p>
+    </div>
+
+    <div class="panel reveal" id="t-action">
+      <div class="pair">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Program.cs</span></div>
+          <div class="code" data-lang="cs">
+<script type="text/plain">
+var hello = Compiler.CompileAction("Console.WriteLine(\"Hello from a string!\");");
+hello();
+
+// parameter names are given in order
+var repeat = Compiler.CompileAction<string, int>(
+    """
+    for (int i = 0; i < times; i++)
+        Console.WriteLine("Hello " + name);
+    """,
+    new[] { "name", "times" });
+
+repeat("World", 2);
+</script>
+          </div>
+        </div>
+        <div class="window out">
+          <div class="window-bar"><i></i><i></i><i></i><span>output</span></div>
+          <div class="code" data-lang="out">
+<script type="text/plain">
+Hello from a string!
+Hello World
+Hello World
+</script>
+          </div>
+        </div>
+      </div>
+      <p class="pair-note">An <code>Action</code> body is used as written; statements end with <code>;</code>. <code>Action</code> and <code>Func</code> are available with 0 to 8 type parameters.</p>
+    </div>
+
+    <div class="panel reveal" id="t-types">
+      <div class="pair">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Program.cs</span></div>
+          <div class="code" data-lang="cs">
+<script type="text/plain">
+namespace MyApp
+{
+    public class Counter { public int Value { get; set; } }
+}
+
+// Counter's namespace becomes a using, its assembly a reference
+var bump = Compiler.CompileAction<Counter>("it.Value += 5;");
+var counter = new Counter { Value = 1 };
+bump(counter);
+Console.WriteLine(counter.Value);
+
+// other usings and assemblies are passed as parameters
+var make = Compiler.CompileFunction<int>(
+    "new Counter { Value = 21 }.Value * 2",
+    "using MyApp;",
+    additionalAssembliesToReference: new[] { typeof(Counter).Assembly });
+Console.WriteLine(make());
+</script>
+          </div>
+        </div>
+        <div class="window out">
+          <div class="window-bar"><i></i><i></i><i></i><span>output</span></div>
+          <div class="code" data-lang="out">
+<script type="text/plain">
+6
+42
+</script>
+          </div>
+        </div>
+      </div>
+      <p class="pair-note">The <code>System</code> namespace and the namespaces of all parameter and return types are added automatically. Everything else goes through <code>additionalUsings</code> and <code>additionalAssembliesToReference</code>.</p>
+    </div>
+
+    <div class="panel reveal" id="t-delegate">
+      <div class="pair">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Program.cs</span></div>
+          <div class="code" data-lang="cs">
+<script type="text/plain">
+delegate void Bump(ref int value);
+delegate bool TryParse(string s, out int n);
+
+var bump = Compiler.CompileDelegate<Bump>("value++;", new[] { "value" });
+int x = 41;
+bump(ref x);
+Console.WriteLine(x);
+
+var tryParse = Compiler.CompileDelegate<TryParse>(
+    "return int.TryParse(s, out n);",
+    new[] { "s", "n" });
+Console.WriteLine(tryParse("123", out var n) + " " + n);
+</script>
+          </div>
+        </div>
+        <div class="window out">
+          <div class="window-bar"><i></i><i></i><i></i><span>output</span></div>
+          <div class="code" data-lang="out">
+<script type="text/plain">
+42
+True 123
+</script>
+          </div>
+        </div>
+      </div>
+      <p class="pair-note"><code>CompileDelegate&lt;T&gt;</code> works for <code>Action</code>, <code>Func</code> and your own delegate types. <code>ref</code>, <code>out</code> and <code>in</code> modifiers are copied into the generated signature.</p>
+    </div>
+
+    <div class="panel reveal" id="t-method">
+      <div class="pair">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Program.cs</span></div>
+          <div class="code" data-lang="cs">
+<script type="text/plain">
+// arguments and return type are given as strings
+var method = Compiler.CompileMethod("a * b", "int a, int b", "int");
+Console.WriteLine(method.Invoke(null, new object[] { 6, 7 }));
+Console.WriteLine(method.DeclaringType + "." + method.Name);
+
+// or compile a complete source file
+var assembly = Compiler.CompileAssembly("""
+    namespace Demo
+    {
+        public static class Maths
+        {
+            public static int Square(int x) => x * x;
+        }
+    }
+    """);
+var square = ReflectionHelper.GetMethodFromAssembly(assembly, "Square", "Maths", "Demo");
+Console.WriteLine(square.Invoke(null, new object[] { 12 }));
+</script>
+          </div>
+        </div>
+        <div class="window out">
+          <div class="window-bar"><i></i><i></i><i></i><span>output</span></div>
+          <div class="code" data-lang="out">
+<script type="text/plain">
+42
+DynamicCompilation.Executer.Execute
+144
+</script>
+          </div>
+        </div>
+      </div>
+      <p class="pair-note"><code>CompileMethod</code> returns a <code>MethodInfo</code>; <code>CompileAssembly</code> takes any C# source. Namespace, class and method names default to <code>DynamicCompilation.Executer.Execute</code> and can be changed per call.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= INSIDE ======================= -->
+<section id="inside">
+  <div class="wrap">
+    <div class="kicker reveal">Implementation</div>
+    <h2 class="reveal">Compilation <span class="grad-text">steps</span></h2>
+    <p class="section-lead reveal">
+      The library consists of four C# files and one dependency, <code>Microsoft.CodeAnalysis.CSharp</code>. The method body is wrapped in a static class,
+      compiled by Roslyn and loaded from memory.
+    </p>
+
+    <div class="inside">
+      <div class="steps reveal">
+        <div class="step">
+          <h3>Wrap</h3>
+          <p><code>SourceGenerator.GenerateSource</code> inserts the body into a skeleton with one static class and one static method. For delegates, parameter and return types are written out fully qualified.</p>
+        </div>
+        <div class="step">
+          <h3>Compile</h3>
+          <p>Roslyn compiles the source. References are all assemblies in <code>TRUSTED_PLATFORM_ASSEMBLIES</code> plus the assemblies passed as <code>additionalAssembliesToReference</code>.</p>
+        </div>
+        <div class="step">
+          <h3>Load</h3>
+          <p>The result is emitted to a <code>MemoryStream</code> and loaded with <code>Assembly.Load(bytes)</code>. Nothing touches the disk.</p>
+        </div>
+        <div class="step">
+          <h3>Bind</h3>
+          <p><code>ReflectionHelper</code> finds the method and <code>Delegate.CreateDelegate</code> creates the <code>Func</code>, <code>Action</code> or custom delegate.</p>
+        </div>
+      </div>
+
+      <div class="window reveal">
+        <div class="window-bar"><i></i><i></i><i></i><span>generated source for CompileMethod</span></div>
+        <div class="code" data-lang="cs">
+<script type="text/plain">
+
+using System;
+
+
+namespace DynamicCompilation
+{
+    public static class Executer
+    {
+        public static int Execute(int a, int b)
+        {
+            return a * b;
+        }
+    }
+}
+</script>
+        </div>
+      </div>
+    </div>
+    <p class="fine reveal">Output of <code>SourceGenerator.GenerateSource</code> for the arguments that <code>CompileMethod</code> passes. The skeleton can be replaced with the <code>sourceSkeleton</code> parameter; placeholders <code>{0}</code>&ndash;<code>{6}</code> are listed under Reference.</p>
+
+    <div class="stats reveal">
+      <div><strong class="grad-text">185</strong><span>reference assemblies in the demo app (<code>TRUSTED_PLATFORM_ASSEMBLIES</code>)</span></div>
+      <div><strong class="grad-text">≈ 0.8 s</strong><span>first compile in a fresh process</span></div>
+      <div><strong class="grad-text">≈ 27 ms</strong><span>each further compile of a one-line body</span></div>
+      <div><strong class="grad-text">≈ 3 ns</strong><span>per call of a compiled delegate (10M calls in 32 ms)</span></div>
+    </div>
+    <p class="fine reveal">Measured with a Release console app on .NET 11 on Windows. Values depend on the machine.</p>
+  </div>
+</section>
+
+<!-- ======================= ERRORS ======================= -->
+<section id="errors">
+  <div class="wrap">
+    <div class="kicker reveal">Compile errors</div>
+    <h2 class="reveal">Exceptions on <span class="grad-text">compile errors</span></h2>
+    <p class="section-lead reveal">
+      A failed compilation throws <code>System.Exception</code>. The message contains one <code>ID: message</code> line per compiler error.
+    </p>
+
+    <div class="pair short reveal">
+      <div class="window">
+        <div class="window-bar"><i></i><i></i><i></i><span>Program.cs</span></div>
+        <div class="code" data-lang="cs">
+<script type="text/plain">
+try
+{
+    Compiler.CompileFunction<string>("42");
+}
+catch (Exception e)
+{
+    Console.WriteLine(e.GetType().FullName);
+    Console.WriteLine(e.Message);
+}
+</script>
+        </div>
+      </div>
+      <div class="window out">
+        <div class="window-bar"><i></i><i></i><i></i><span>output</span></div>
+        <div class="code" data-lang="out">
+<script type="text/plain">
+System.Exception
+One or more errors happened during compilation:
+CS0029: Cannot implicitly convert type 'int' to 'string'
+</script>
+        </div>
+      </div>
+    </div>
+
+    <div class="errlist reveal">
+      <div class="err"><span class="k">Action</span> <span class="body">"Console.WriteLine(1)"</span><br><span class="msg">CS1002: ; expected</span></div>
+      <div class="err"><span class="k">Action</span> <span class="body">"Strng s = null;"</span><br><span class="msg">CS0246: The type or namespace name 'Strng' could not be found (are you missing a using directive or an assembly reference?)</span></div>
+      <div class="err"><span class="k">Func&lt;int, int&gt;</span> <span class="body">"it.Foo()"</span><br><span class="msg">CS1061: 'int' does not contain a definition for 'Foo' and no accessible extension method 'Foo' accepting a first argument of type 'int' could be found (…)</span></div>
+    </div>
+  </div></section>
+
+
+
+<!-- ======================= REFERENCE ======================= -->
+<section id="reference">
+  <div class="wrap">
+    <div class="kicker reveal">Reference</div>
+    <h2 class="reveal">API, defaults <span class="grad-text">and requirements</span></h2>
+    <p class="section-lead reveal">
+      All compile methods are static members of <code>RuntimeCompiler.Compiler</code>. The overloads of <code>CompileFunction</code>, <code>CompileAction</code> and <code>CompileDelegate</code>
+      share the optional parameters <code>additionalUsings</code>, <code>methodName</code>, <code>className</code>, <code>namespaceName</code>,
+      <code>sourceSkeleton</code> and <code>additionalAssembliesToReference</code>.
+    </p>
+
+    <div class="refgrid">
+      <div class="surface reveal">
+        <div class="row"><b>CompileFunction&lt;…&gt;</b><span>Returns a <code>Func</code> with 0&ndash;8 parameters.</span></div>
+        <div class="row"><b>CompileAction&lt;…&gt;</b><span>Returns an <code>Action</code> with 0&ndash;8 parameters.</span></div>
+        <div class="row"><b>CompileDelegate&lt;T&gt;</b><span>Returns any delegate type, including <code>ref</code>, <code>out</code> and <code>in</code> parameters.</span></div>
+        <div class="row"><b>CompileMethod</b><span>Returns a <code>MethodInfo</code>. Arguments and return type are passed as strings.</span></div>
+        <div class="row"><b>CompileAssembly</b><span>Compiles a complete source file and returns an <code>Assembly</code>.</span></div>
+        <div class="row"><b>SourceGenerator</b><span><code>GenerateSource</code> builds the source from body, arguments, return type, usings and names.</span></div>
+        <div class="row"><b>ReflectionHelper</b><span><code>GetMethodFromAssembly</code> finds the static method by namespace, class and method name.</span></div>
+        <div class="row"><b>SourceDefaults</b><span>Constants for the default names, usings and the source skeleton.</span></div>
+      </div>
+
+      <div class="refstack">
+        <div class="card reveal">
+          <span class="tagline">DEFAULTS · SourceDefaults</span>
+          <dl class="defs">
+            <div><dt>ARGUMENT_NAME</dt><dd>"it"</dd></div>
+            <div><dt>NAMESPACE</dt><dd>"DynamicCompilation"</dd></div>
+            <div><dt>CLASS</dt><dd>"Executer"</dd></div>
+            <div><dt>METHOD</dt><dd>"Execute"</dd></div>
+            <div><dt>RETURN_TYPE</dt><dd>"void"</dd></div>
+            <div><dt>USINGS, NO_ARGUMENTS</dt><dd>""</dd></div>
+            <div><dt>SOURCE_SKELETON</dt><dd>format string; <code>{0}</code> usings, <code>{1}</code> namespace, <code>{2}</code> class, <code>{3}</code> return type, <code>{4}</code> method, <code>{5}</code> arguments, <code>{6}</code> body</dd></div>
+          </dl>
+        </div>
+        <div class="card reveal">
+          <span class="tagline">REQUIREMENTS</span>
+          <dl class="defs">
+            <div><dt>Package</dt><dd>RuntimeCompiler 8.0.0, target framework <code>net11.0</code></dd></div>
+            <div><dt>Dependency</dt><dd><code>Microsoft.CodeAnalysis.CSharp</code> 5.12.0</dd></div>
+            <div><dt>References</dt><dd>all assemblies in <code>TRUSTED_PLATFORM_ASSEMBLIES</code> plus <code>additionalAssembliesToReference</code></dd></div>
+            <div><dt>License</dt><dd>Unlicense</dd></div>
+            <div><dt>Execution</dt><dd>Compiled code runs in the host process with the permissions of the host. Compile trusted input only.</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= START ======================= -->
+<section id="start">
+  <div class="wrap">
+    <div class="kicker reveal">Quick start</div>
+    <h2 class="reveal">Install and <span class="grad-text">compile</span></h2>
+    <p class="section-lead reveal">Add the NuGet package, call a compile method and keep the returned delegate for repeated calls.</p>
+
+    <div class="install reveal" style="margin-bottom:20px">
+      <span class="prompt">$</span>
+      <code id="install-cmd-2">dotnet add package RuntimeCompiler</code>
+      <button class="copy" data-copy="#install-cmd-2">COPY</button>
+    </div>
+
+    <div class="start">
+      <div class="window reveal">
+        <div class="window-bar"><i></i><i></i><i></i><span>Rules.cs · storing compiled delegates</span></div>
+        <div class="code" data-lang="cs">
+<script type="text/plain">
+using System.Collections.Concurrent;
+using RuntimeCompiler;
+
+static class Rules
+{
+    static readonly ConcurrentDictionary<string, Func<int, int>> Cache =
+        new();
+
+    public static Func<int, int> Get(string body) =>
+        Cache.GetOrAdd(body, b =>
+            Compiler.CompileFunction<int, int>(b));
+}
+
+// Rules.Get("it * 2")(21)  // 42
+</script>
+        </div>
+      </div>
+
+      <div class="surface reveal">
+        <div class="row"><b>NuGet package</b><span><a href="https://www.nuget.org/packages/RuntimeCompiler/">nuget.org/packages/RuntimeCompiler</a></span></div>
+        <div class="row"><b>Source</b><span><a href="https://github.com/wertzui/RuntimeCompiler">github.com/wertzui/RuntimeCompiler</a></span></div>
+        <div class="row"><b>Documentation</b><span><a href="https://github.com/wertzui/RuntimeCompiler/blob/main/README.md">README</a></span></div>
+        <div class="row"><b>Issues</b><span><a href="https://github.com/wertzui/RuntimeCompiler/issues">github.com/wertzui/RuntimeCompiler/issues</a></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>RuntimeCompiler · Unlicense · <a href="https://github.com/wertzui">wertzui</a></span>
+    <div class="links">
+      <a href="https://github.com/wertzui/RuntimeCompiler">GitHub</a>
+      <a href="https://www.nuget.org/packages/RuntimeCompiler/">NuGet</a>
+      <a href="https://github.com/wertzui/RuntimeCompiler/issues">Issues</a>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
